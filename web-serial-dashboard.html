@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RFID 公交刷卡系统</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --panel-2: #eef3f7;
+      --text: #16202a;
+      --muted: #657282;
+      --line: #d8e0e8;
+      --primary: #1769e0;
+      --primary-dark: #0f57be;
+      --ok: #138a42;
+      --warn: #b35b00;
+      --bad: #c93434;
+      --shadow: 0 12px 28px rgba(28, 38, 52, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .title {
+      display: grid;
+      gap: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .connection {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .status-pill {
+      min-width: 96px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .status-pill.connected {
+      border-color: rgba(19, 138, 66, 0.28);
+      background: #e9f7ef;
+      color: var(--ok);
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      min-height: 40px;
+      padding: 0 14px;
+      cursor: pointer;
+      transition: background 120ms ease, transform 120ms ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn.secondary {
+      background: #e4ebf2;
+      color: var(--text);
+    }
+
+    .btn.secondary:hover {
+      background: #d5e0eb;
+    }
+
+    .btn.danger {
+      background: var(--bad);
+    }
+
+    .btn.danger:hover {
+      background: #a92727;
+    }
+
+    .btn:disabled {
+      background: #b9c4cf;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding: 18px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel-2);
+      padding: 14px;
+      min-height: 92px;
+      display: grid;
+      align-content: space-between;
+      gap: 10px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .metric-value {
+      font-size: 24px;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+      letter-spacing: 0;
+    }
+
+    .metric-value.small {
+      font-size: 18px;
+    }
+
+    .event {
+      margin: 0 18px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #f9fbfd;
+      padding: 14px;
+      min-height: 86px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .event-main {
+      font-size: 20px;
+      line-height: 1.3;
+    }
+
+    .event-detail {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .event.ok {
+      border-color: rgba(19, 138, 66, 0.32);
+      background: #edf8f2;
+    }
+
+    .event.warn {
+      border-color: rgba(179, 91, 0, 0.32);
+      background: #fff6e9;
+    }
+
+    .event.bad {
+      border-color: rgba(201, 52, 52, 0.32);
+      background: #fff0f0;
+    }
+
+    .commands {
+      display: grid;
+      gap: 12px;
+      padding: 18px;
+    }
+
+    .command-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .command-row.split {
+      grid-template-columns: 1fr 110px auto;
+    }
+
+    .field {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      padding: 0 10px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 0 18px 18px;
+    }
+
+    .terminal {
+      height: 390px;
+      overflow: auto;
+      padding: 14px 16px;
+      margin: 0;
+      background: #101820;
+      color: #d7e4ef;
+      border-radius: 0 0 8px 8px;
+      font-family: Consolas, "SFMono-Regular", monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .log-time {
+      color: #8294a6;
+    }
+
+    .log-evt {
+      color: #6cb8ff;
+    }
+
+    .log-cmd {
+      color: #f0c674;
+    }
+
+    .log-bad {
+      color: #ff7676;
+    }
+
+    .manual-send {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    @media (max-width: 900px) {
+      .grid,
+      .cards {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .connection {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .command-row,
+      .command-row.split,
+      .manual-send {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="topbar">
+      <div class="title">
+        <h1>RFID 公交刷卡系统</h1>
+        <p class="subtitle">Web Serial 可视化面板 · 协议帧 $CMD/$EVT + CRC-16-CCITT · 波特率 115200</p>
+      </div>
+      <div class="connection">
+        <span id="supportStatus" class="status-pill">检测中</span>
+        <span id="portStatus" class="status-pill">未连接</span>
+        <button id="connectBtn" class="btn">连接串口</button>
+        <button id="disconnectBtn" class="btn secondary" disabled>断开</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">实时状态</h2>
+          <button id="clearStateBtn" class="btn secondary">清空显示</button>
+        </div>
+        <div class="cards">
+          <div class="metric">
+            <span class="metric-label">当前卡号</span>
+            <strong id="uidValue" class="metric-value small">-</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">余额</span>
+            <strong id="balanceValue" class="metric-value">-</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">单次车费</span>
+            <strong id="fareValue" class="metric-value">1</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">最近充值</span>
+            <strong id="rechargeValue" class="metric-value">-</strong>
+          </div>
+        </div>
+        <div id="eventBox" class="event">
+          <div id="eventMain" class="event-main">等待串口数据</div>
+          <div id="eventDetail" class="event-detail">连接 Arduino 后，这里会显示刷卡、扣费、充值、授权等结果。</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">操作命令</h2>
+          <button id="menuBtn" class="btn secondary" disabled>同步首页</button>
+        </div>
+        <div class="commands">
+          <div class="command-row">
+            <span>返回首页 / 重置显示状态</span>
+            <button data-command="1" class="btn secondary serial-command" disabled>首页</button>
+          </div>
+          <div class="command-row">
+            <span>授权当前放置的卡</span>
+            <button data-command="2" class="btn serial-command" disabled>授权</button>
+          </div>
+          <div class="command-row split">
+            <span>充值当前卡</span>
+            <input id="rechargeInput" class="field" type="number" min="0" max="255" value="10">
+            <button id="startRechargeBtn" class="btn serial-command" disabled>开始充值</button>
+          </div>
+          <div class="command-row">
+            <span>查询当前卡余额</span>
+            <button data-command="4" class="btn serial-command" disabled>查询</button>
+          </div>
+          <div class="command-row split">
+            <span>修改单次车费</span>
+            <input id="fareInput" class="field" type="number" min="0" max="255" value="1">
+            <button id="setFareBtn" class="btn serial-command" disabled>修改</button>
+          </div>
+          <div class="command-row">
+            <span>清零卡内余额并撤销权限</span>
+            <button data-command="6" class="btn danger serial-command" disabled>清卡</button>
+          </div>
+          <div class="command-row">
+            <span>重置 Arduino 系统</span>
+            <button data-command="7" class="btn danger serial-command" disabled>重置</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-top: 18px;">
+      <div class="panel-head">
+        <h2 class="panel-title">串口日志</h2>
+        <button id="clearLogBtn" class="btn secondary">清空日志</button>
+      </div>
+      <pre id="terminal" class="terminal"></pre>
+      <div class="manual-send">
+        <input id="manualInput" class="field" placeholder="手动发送内容，例如 4">
+        <button id="manualSendBtn" class="btn" disabled>发送</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const BAUD_RATE = 115200;
+
+    // ====== CRC-16-CCITT (poly 0x1021, init 0xFFFF) ======
+    function crc16ccitt(s) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < s.length; i++) {
+        crc ^= s.charCodeAt(i) << 8;
+        for (let b = 0; b < 8; b++) {
+          crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+        }
+      }
+      return crc;
+    }
+
+    function crcHex(s) {
+      return crc16ccitt(s).toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function buildCmd(type, kvs = []) {
+      const body = "CMD," + type + (kvs.length ? "," + kvs.join(",") : "");
+      return `$${body}*${crcHex(body)}`;
+    }
+
+    const state = {
+      port: null,
+      reader: null,
+      writer: null,
+      keepReading: false,
+      readBuffer: "",
+      latestUid: "",
+      latestBalance: null,
+      latestFare: 1,
+      latestRecharge: null
+    };
+
+    const els = {
+      supportStatus: document.getElementById("supportStatus"),
+      portStatus: document.getElementById("portStatus"),
+      connectBtn: document.getElementById("connectBtn"),
+      disconnectBtn: document.getElementById("disconnectBtn"),
+      menuBtn: document.getElementById("menuBtn"),
+      commandButtons: Array.from(document.querySelectorAll(".serial-command")),
+      uidValue: document.getElementById("uidValue"),
+      balanceValue: document.getElementById("balanceValue"),
+      fareValue: document.getElementById("fareValue"),
+      rechargeValue: document.getElementById("rechargeValue"),
+      eventBox: document.getElementById("eventBox"),
+      eventMain: document.getElementById("eventMain"),
+      eventDetail: document.getElementById("eventDetail"),
+      terminal: document.getElementById("terminal"),
+      clearLogBtn: document.getElementById("clearLogBtn"),
+      clearStateBtn: document.getElementById("clearStateBtn"),
+      rechargeInput: document.getElementById("rechargeInput"),
+      fareInput: document.getElementById("fareInput"),
+      startRechargeBtn: document.getElementById("startRechargeBtn"),
+      setFareBtn: document.getElementById("setFareBtn"),
+      manualInput: document.getElementById("manualInput"),
+      manualSendBtn: document.getElementById("manualSendBtn")
+    };
+
+    function setConnected(connected) {
+      els.portStatus.textContent = connected ? "已连接" : "未连接";
+      els.portStatus.classList.toggle("connected", connected);
+      els.connectBtn.disabled = connected;
+      els.disconnectBtn.disabled = !connected;
+      els.menuBtn.disabled = !connected;
+      els.manualSendBtn.disabled = !connected;
+      els.commandButtons.forEach((button) => {
+        button.disabled = !connected;
+      });
+    }
+
+    function setEvent(message, detail = "", level = "") {
+      els.eventMain.textContent = message;
+      els.eventDetail.textContent = detail || new Date().toLocaleTimeString();
+      els.eventBox.className = `event ${level}`.trim();
+    }
+
+    function updateMetrics() {
+      els.uidValue.textContent = state.latestUid || "-";
+      els.balanceValue.textContent = state.latestBalance === null ? "-" : String(state.latestBalance);
+      els.fareValue.textContent = String(state.latestFare);
+      els.rechargeValue.textContent = state.latestRecharge === null ? "-" : String(state.latestRecharge);
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
+    }
+
+    // kind: rx | tx | evt | cmd | bad
+    function appendLog(line, kind = "rx") {
+      const time = new Date().toLocaleTimeString();
+      const safe = escapeHtml(line);
+      const labelMap = { rx: "RX", tx: "TX", evt: "EVT", cmd: "CMD", bad: "BAD" };
+      const classMap = { evt: "log-evt", cmd: "log-cmd", bad: "log-bad" };
+      const cls = classMap[kind] || "log-time";
+      const label = labelMap[kind] || kind.toUpperCase();
+      els.terminal.insertAdjacentHTML(
+        "beforeend",
+        `<span class="${cls}">[${time}] ${label}</span> ${safe}\n`
+      );
+      els.terminal.scrollTop = els.terminal.scrollHeight;
+    }
+
+    // ====== 协议帧解析（$EVT,TYPE[,k=v...]*CRC4） ======
+    function parseKvs(s) {
+      const o = {};
+      if (!s) return o;
+      for (const pair of s.split(",")) {
+        const eq = pair.indexOf("=");
+        if (eq > 0) o[pair.substring(0, eq)] = pair.substring(eq + 1);
+      }
+      return o;
+    }
+
+    function parseProtocolFrame(line) {
+      const star = line.lastIndexOf("*");
+      if (star < 0 || line.length - star !== 5) {
+        appendLog(`[FRAME] ${line}（格式错误）`, "bad");
+        return;
+      }
+      const body = line.substring(1, star);
+      const crcRecv = line.substring(star + 1);
+      const crcCalc = crcHex(body);
+      if (crcRecv.toUpperCase() !== crcCalc) {
+        appendLog(`${line}  期望 CRC=${crcCalc} 收到=${crcRecv}`, "bad");
+        return;
+      }
+      appendLog(line, "evt");
+      if (!body.startsWith("EVT,")) return;
+      const payload = body.substring(4);
+      const firstComma = payload.indexOf(",");
+      const type = firstComma < 0 ? payload : payload.substring(0, firstComma);
+      const kvsStr = firstComma < 0 ? "" : payload.substring(firstComma + 1);
+      handleEvent(type, parseKvs(kvsStr));
+    }
+
+    function handleEvent(type, kvs) {
+      const demoTag = kvs.DEMO === "1" ? "（DEMO）" : "";
+      switch (type) {
+        case "BOOT":
+          setEvent("固件已启动", `协议版本 ${kvs.VER || "1"}`, "ok");
+          break;
+        case "PAY":
+          if (kvs.UID) state.latestUid = kvs.UID;
+          if (kvs.BAL !== undefined) state.latestBalance = Number(kvs.BAL);
+          if (kvs.FEE !== undefined) state.latestFare = Number(kvs.FEE);
+          setEvent("扣费成功" + demoTag, `余额：${kvs.BAL ?? "-"}`, "ok");
+          break;
+        case "RCHG":
+          if (kvs.UID) state.latestUid = kvs.UID;
+          if (kvs.BAL !== undefined) state.latestBalance = Number(kvs.BAL);
+          if (kvs.AMT !== undefined) state.latestRecharge = Number(kvs.AMT);
+          setEvent("充值成功" + demoTag, `余额：${kvs.BAL ?? "-"}（+${kvs.AMT ?? "?"}）`, "ok");
+          break;
+        case "QUERY":
+          if (kvs.UID) state.latestUid = kvs.UID;
+          if (kvs.BAL !== undefined) state.latestBalance = Number(kvs.BAL);
+          setEvent("查询成功" + demoTag, `余额：${kvs.BAL ?? "-"}`, "ok");
+          break;
+        case "AUTH":
+          if (kvs.UID) state.latestUid = kvs.UID;
+          setEvent("授权成功" + demoTag, `卡号：${kvs.UID || "-"}`, "ok");
+          break;
+        case "CLR":
+          if (kvs.UID) state.latestUid = kvs.UID;
+          state.latestBalance = 0;
+          setEvent("卡片已清空" + demoTag, `卡号：${kvs.UID || "-"}`, "warn");
+          break;
+        case "FARE":
+          if (kvs.VAL !== undefined) state.latestFare = Number(kvs.VAL);
+          setEvent("车费已修改", `单次车费：${kvs.VAL ?? "-"}`, "ok");
+          break;
+        case "LEFT":
+          setEvent("卡已离开", state.latestUid ? `上一次卡号：${state.latestUid}` : "", "warn");
+          break;
+        case "RESET":
+          state.latestUid = "";
+          state.latestBalance = null;
+          state.latestFare = 1;
+          state.latestRecharge = null;
+          setEvent("系统已重置", "Arduino 已返回初始状态", "warn");
+          break;
+        case "WAIT": {
+          const opMap = { AUTH: "授权", RCHG: "充值", QUERY: "查询", CLR: "清卡" };
+          setEvent(`等待放卡（${opMap[kvs.OP] || kvs.OP || "?"}）`, "把卡放上读卡器", "");
+          break;
+        }
+        case "CANCEL":
+          setEvent("已取消放卡等待", "", "warn");
+          break;
+        case "ERR": {
+          const codeMap = {
+            INSUF: "余额不足",
+            NOAUTH: "无权限",
+            OVERFLOW: "余额超过 255 上限",
+            WRITE_FAIL: "写卡失败",
+            BAD_AMT: "充值金额无效",
+            BAD_FARE: "车费值无效",
+            BAD_CRC: "CRC 校验失败",
+            UNKNOWN_CMD: "未知命令"
+          };
+          const msg = codeMap[kvs.CODE] || kvs.CODE || "错误";
+          const detail = kvs.UID ? `卡号：${kvs.UID}` : "";
+          setEvent(msg + demoTag, detail, "bad");
+          if (kvs.UID) state.latestUid = kvs.UID;
+          if (kvs.BAL !== undefined) state.latestBalance = Number(kvs.BAL);
+          break;
+        }
+        default:
+          setEvent(`未知事件 ${type}`, "", "warn");
+      }
+      updateMetrics();
+    }
+
+    async function sendSerial(payload) {
+      if (!state.writer) {
+        setEvent("串口未连接", "请先点击连接串口", "bad");
+        return;
+      }
+      const text = `${payload}\n`;
+      await state.writer.write(new TextEncoder().encode(text));
+    }
+
+    async function sendCmd(type, kvs = []) {
+      const frame = buildCmd(type, kvs);
+      appendLog(frame, "cmd");
+      await sendSerial(frame);
+    }
+
+    async function connectSerial() {
+      try {
+        state.port = await navigator.serial.requestPort();
+        await state.port.open({ baudRate: BAUD_RATE });
+        state.keepReading = true;
+        state.writer = state.port.writable.getWriter();
+        setConnected(true);
+        setEvent("串口已连接", `波特率：${BAUD_RATE}`, "ok");
+        readSerialLoop();
+      } catch (error) {
+        setEvent("连接失败", error.message, "bad");
+      }
+    }
+
+    async function readSerialLoop() {
+      const decoder = new TextDecoder();
+
+      while (state.port && state.keepReading) {
+        try {
+          state.reader = state.port.readable.getReader();
+
+          while (state.keepReading) {
+            const { value, done } = await state.reader.read();
+            if (done) break;
+            state.readBuffer += decoder.decode(value, { stream: true });
+
+            let newlineIndex;
+            while ((newlineIndex = state.readBuffer.search(/\r?\n/)) >= 0) {
+              const line = state.readBuffer.slice(0, newlineIndex);
+              state.readBuffer = state.readBuffer.slice(
+                state.readBuffer[newlineIndex] === "\r" && state.readBuffer[newlineIndex + 1] === "\n"
+                  ? newlineIndex + 2
+                  : newlineIndex + 1
+              );
+              if (!line.length) continue;
+              if (line.startsWith("$EVT,")) {
+                parseProtocolFrame(line);
+              } else {
+                // 中文日志或其他文本：仅显示，不更新业务状态
+                appendLog(line, "rx");
+              }
+            }
+          }
+        } catch (error) {
+          if (state.keepReading) setEvent("读取失败", error.message, "bad");
+        } finally {
+          if (state.reader) {
+            state.reader.releaseLock();
+            state.reader = null;
+          }
+        }
+      }
+    }
+
+    async function disconnectSerial() {
+      state.keepReading = false;
+
+      if (state.reader) {
+        try {
+          await state.reader.cancel();
+        } catch (error) {
+          appendLog(`reader cancel failed: ${error.message}`, "bad");
+        }
+      }
+
+      if (state.writer) {
+        state.writer.releaseLock();
+        state.writer = null;
+      }
+
+      if (state.port) {
+        try {
+          await state.port.close();
+        } catch (error) {
+          appendLog(`port close failed: ${error.message}`, "bad");
+        }
+        state.port = null;
+      }
+
+      setConnected(false);
+      setEvent("串口已断开", "", "warn");
+    }
+
+    function normalizeByteInput(input, fallback) {
+      const value = Number(input.value);
+      if (!Number.isFinite(value)) return fallback;
+      return Math.max(0, Math.min(255, Math.trunc(value)));
+    }
+
+    function bindEvents() {
+      els.connectBtn.addEventListener("click", connectSerial);
+      els.disconnectBtn.addEventListener("click", disconnectSerial);
+      els.menuBtn.addEventListener("click", () => sendCmd("RESET"));
+      els.clearLogBtn.addEventListener("click", () => {
+        els.terminal.textContent = "";
+      });
+      els.clearStateBtn.addEventListener("click", () => {
+        state.latestUid = "";
+        state.latestBalance = null;
+        state.latestFare = 1;
+        state.latestRecharge = null;
+        updateMetrics();
+        setEvent("显示已清空", "不会影响 Arduino 内部状态", "warn");
+      });
+
+      // 静态按钮映射到协议命令（无参数）
+      const cmdMap = { "1": "RESET", "2": "AUTH", "4": "QUERY", "6": "CLR", "7": "RESET" };
+      document.querySelectorAll("[data-command]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const t = cmdMap[button.dataset.command];
+          if (t) sendCmd(t);
+        });
+      });
+
+      els.startRechargeBtn.addEventListener("click", async () => {
+        const value = normalizeByteInput(els.rechargeInput, 10);
+        els.rechargeInput.value = value;
+        await sendCmd("RCHG", [`AMT=${value}`]);
+      });
+
+      els.setFareBtn.addEventListener("click", async () => {
+        const value = normalizeByteInput(els.fareInput, 1);
+        els.fareInput.value = value;
+        await sendCmd("FARE", [`VAL=${value}`]);
+      });
+
+      els.manualSendBtn.addEventListener("click", () => {
+        const value = els.manualInput.value.trim();
+        if (!value) return;
+        // 手动框：原样发送，便于发旧数字命令或构造测试帧
+        appendLog(value, "tx");
+        sendSerial(value);
+        els.manualInput.value = "";
+      });
+
+      els.manualInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          els.manualSendBtn.click();
+        }
+      });
+
+      navigator.serial?.addEventListener("disconnect", () => {
+        disconnectSerial();
+      });
+    }
+
+    function init() {
+      if ("serial" in navigator) {
+        els.supportStatus.textContent = "支持 Web Serial";
+        els.supportStatus.classList.add("connected");
+        setConnected(false);
+      } else {
+        els.supportStatus.textContent = "浏览器不支持";
+        els.connectBtn.disabled = true;
+        setEvent("当前浏览器不支持 Web Serial", "请使用 Chrome 或 Edge，并通过 localhost/HTTPS 打开页面。", "bad");
+      }
+
+      updateMetrics();
+      bindEvents();
+    }
+
+    init();
+  </script>
+</body>
+</html>
